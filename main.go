@@ -26,9 +26,15 @@ var page = bytes.Replace(template, []byte("/*CHECK*/"), script, 1)
 func loadManifest(path string) {
 	raw, e := os.ReadFile(path)
 	must(e)
+	parseManifest(raw)
+}
+
+var embedded []byte
+
+func parseManifest(raw []byte) {
 	patches = nil
 	must(json.Unmarshal(raw, &patches))
-	check(len(patches) == 1162, "Manifesto incompatível com PQ2 0.11")
+	check(len(patches) == 1165, "Manifesto incompatível com PQ2 0.12")
 }
 
 func site(host, route string) http.Handler {
@@ -48,7 +54,7 @@ func site(host, route string) http.Handler {
 			return
 		}
 		target := r.URL.Query().Get("dest")
-		if r.Method != "POST" || (target != "zeta" && target != "azahar") {
+		if r.Method != "POST" || (target != "zeta" && target != "azahar" && target != "art") {
 			http.Error(w, "Destino inválido", 400)
 			return
 		}
@@ -71,9 +77,18 @@ func site(host, route string) http.Handler {
 			defer part.Close()
 			check(part.FormName() == "game", "Selecione um jogo")
 			src := prepare(dir, saveInput(dir, "source", part), true)
+			if target == "art" {
+				payload := collectArt(src)
+				w.Header().Set("Content-Type", "application/zip")
+				w.Header().Set("Content-Disposition", "attachment; filename=ColetaLoja12.zip")
+				started = true
+				_, e = w.Write(payload)
+				must(e)
+				return
+			}
 			mod := generate(src, dir, false, func(s string) { fmt.Println(s) })
 			w.Header().Set("Content-Type", "application/zip")
-			w.Header().Set("Content-Disposition", "attachment; filename=PQ2-011-"+target+".zip")
+			w.Header().Set("Content-Disposition", "attachment; filename=PQ2-012-"+target+".zip")
 			started = true
 			exportZip(w, mod, target)
 		})
@@ -90,7 +105,11 @@ func main() {
 	if e := guard(func() {
 		exe, e := os.Executable()
 		must(e)
-		loadManifest(filepath.Join(filepath.Dir(exe), "ptbr.json"))
+		if len(embedded) > 0 {
+			parseManifest(embedded)
+		} else {
+			loadManifest(filepath.Join(filepath.Dir(exe), "ptbr.json"))
+		}
 		l, e := net.Listen("tcp4", "127.0.0.1:0")
 		must(e)
 		host, route := l.Addr().String(), "/"+rand.Text()

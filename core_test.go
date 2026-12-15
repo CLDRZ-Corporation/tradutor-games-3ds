@@ -3,6 +3,7 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"encoding/json"
 	"io"
 	"mime/multipart"
 	"net/http/httptest"
@@ -96,5 +97,30 @@ func TestDownload(t *testing.T) {
 		mod := open(saveInput(t.TempDir(), "out", r))
 		defer mod.Close()
 		verify(mod, scan(mod), true)
+	}
+}
+
+func TestUpgrade(t *testing.T) {
+	old := os.Getenv("PREVIOUS")
+	if old == "" {
+		t.Skip("Defina PREVIOUS")
+	}
+	for _, name := range []string{"test.cpk", "RomFS/data.cpk"} {
+		root := t.TempDir()
+		raw, e := os.ReadFile(old)
+		must(e)
+		patches = nil
+		must(json.Unmarshal(raw, &patches))
+		log := func(string) {}
+		mod := generate(filepath.Join(os.Getenv("FIXTURE"), name), root, false, log)
+		z := create(filepath.Join(root, "pq2.zip"))
+		exportZip(z, mod, "zeta")
+		must(z.Close())
+		loadManifest(os.Getenv("MANIFEST"))
+		src := prepare(root, z.Name(), true)
+		updated := generate(src, root, false, log)
+		f := open(updated)
+		verify(f, scan(f), true)
+		f.Close()
 	}
 }

@@ -13,8 +13,8 @@ import (
 )
 
 type Patch struct {
-	Before, After string
-	Edits         []struct {
+	Before, After, Previous string
+	Edits, Upgrade          []struct {
 		At   int
 		Data []byte
 	}
@@ -235,12 +235,28 @@ func (v entry) read(f *os.File) []byte {
 }
 func verify(f *os.File, d index, translated bool) map[string][]byte {
 	results := map[string][]byte{}
+	upgrade := false
+	if !translated {
+		const marker = "facility/msg_weapon.bmd"
+		if v, ok := d.files[marker]; ok && patches[marker].Previous != "" {
+			upgrade = hash(v.read(f)) == patches[marker].Previous
+		}
+	}
 	for p, x := range patches {
 		v, ok := d.files[p]
 		check(ok, "Versão incompatível. Ausente: "+p)
 		b := v.read(f)
 		if !translated {
-			check(hash(b) == x.Before, "Use o pacote original EUR. Divergência em "+p)
+			if upgrade {
+				switch {
+				case x.Previous != "":
+					x.Before = x.Previous
+					x.Edits = x.Upgrade
+				case hash(b) == x.After:
+					continue
+				}
+			}
+			check(hash(b) == x.Before, "Use o original EUR ou o patch 0.11. Divergência em "+p)
 			for _, e := range x.Edits {
 				copy(b[e.At:e.At+len(e.Data)], e.Data)
 			}
