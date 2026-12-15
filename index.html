@@ -6,13 +6,13 @@
 </style>
 <main><header>◩ &nbsp; Oficina 3DS <small>● &nbsp; Processamento local</small></header>
 <h1>Traduza Persona Q2</h1>
-<p>Europa · PT-BR 0.12 · Loja e batalha · Tradução parcial</p>
+<p>Europa · PT-BR 0.13 · Loja, menu e batalha · Tradução parcial</p>
 <form method="post" enctype="multipart/form-data">
 <label id="drop"><input required type="file" name="game" accept=".cpk,.zip,.cia,.3ds,.cci,.app,.cxi"><strong>Arraste o jogo ou clique para escolher</strong><small>CPK · ZIP · CIA · 3DS · CCI · APP · CXI</small></label>
 <h3>Onde você vai jogar?</h3>
 <section><label><input type="radio" name="dest" value="zeta" checked> Zeta · iPad</label><label><input type="radio" name="dest" value="azahar"> Azahar · PC</label></section>
 <details><summary>Coleta opcional de imagens</summary><label><input type="radio" name="dest" value="art"> Extrair só os gráficos da loja, do mapa e de afinidades para revisão. O ZIP de coleta não é um patch. Nenhum envio automático.</label></details><button disabled>Gerar e salvar ZIP</button><output aria-live="polite"></output>
-</form><footer>Use o ZIP do Zeta 0.11 ou o jogo EUR original descriptografado de até 8 GiB. Reserve espaço para cópias temporárias e mantenha a janela do programa aberta. O jogo original fica intacto. Salve o ZIP com um nome novo.</footer></main>
+</form><footer>Use o ZIP do Zeta 0.12 ou o jogo EUR original descriptografado de até 8 GiB. Reserve espaço para cópias temporárias e mantenha a janela do programa aberta. O jogo original fica intacto. Salve o ZIP com um nome novo.</footer></main>
 <script>
 /*CHECK*/
 const form=document.forms[0],file=form.elements.game,out=document.querySelector('output'),btn=document.querySelector('button')
@@ -36,7 +36,7 @@ form.onsubmit=async e=>{
  file.disabled=true
  btn.disabled=true
  try{
- const handle=await showSaveFilePicker({suggestedName:dest==='art'?'ColetaLoja12.zip':'PQ2-012-'+dest+'.zip',types:[{description:'Patch ZIP',accept:{'application/zip':['.zip']}}]})
+ const handle=await showSaveFilePicker({suggestedName:dest==='art'?'ColetaLoja13.zip':'PQ2-013-'+dest+'.zip',types:[{description:'Patch ZIP',accept:{'application/zip':['.zip']}}]})
  if(handle.name.toLowerCase()===file.files[0].name.toLowerCase())throw Error('Escolha outro nome para proteger o original.')
  out.textContent='Processando arquivos no PC…'
  const res=await fetch(form.action,{method:'POST',body:input})

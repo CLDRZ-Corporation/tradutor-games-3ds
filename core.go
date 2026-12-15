@@ -235,28 +235,22 @@ func (v entry) read(f *os.File) []byte {
 }
 func verify(f *os.File, d index, translated bool) map[string][]byte {
 	results := map[string][]byte{}
-	upgrade := false
-	if !translated {
-		const marker = "facility/msg_weapon.bmd"
-		if v, ok := d.files[marker]; ok && patches[marker].Previous != "" {
-			upgrade = hash(v.read(f)) == patches[marker].Previous
-		}
-	}
+	changed := false
 	for p, x := range patches {
 		v, ok := d.files[p]
 		check(ok, "Versão incompatível. Ausente: "+p)
 		b := v.read(f)
 		if !translated {
-			if upgrade {
-				switch {
-				case x.Previous != "":
-					x.Before = x.Previous
-					x.Edits = x.Upgrade
-				case hash(b) == x.After:
-					continue
-				}
+			h := hash(b)
+			if h == x.After {
+				continue
 			}
-			check(hash(b) == x.Before, "Use o original EUR ou o patch 0.11. Divergência em "+p)
+			if h == x.Previous {
+				x.Before = x.Previous
+				x.Edits = x.Upgrade
+			}
+			changed = true
+			check(h == x.Before, "Use o original EUR ou o patch 0.12. Divergência em "+p)
 			for _, e := range x.Edits {
 				copy(b[e.At:e.At+len(e.Data)], e.Data)
 			}
@@ -264,6 +258,7 @@ func verify(f *os.File, d index, translated bool) map[string][]byte {
 		check(hash(b) == x.After, "Falha na conferência de "+p)
 		results[p] = b
 	}
+	check(translated || changed, "Este pacote já está traduzido.")
 	return results
 }
 func open(p string) *os.File { f, e := os.Open(p); must(e); return f }
