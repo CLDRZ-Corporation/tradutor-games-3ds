@@ -1,0 +1,22 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oficina 3DS | Diagnóstico local</title>
+<style>body{background:#101826;color:#eff5ff;font:17px/1.55 system-ui;margin:10vh auto;max-width:580px;padding:20px}b{color:#80ecd0}label{display:block;cursor:pointer;position:relative;background:#ffcb64;color:#121b28;font-weight:bold;border-radius:12px;padding:18px;text-align:center}input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}output{display:block;padding:20px;background:#1b273a;border-radius:12px;margin:18px 0}small{color:#bbcbdf}</style>
+<b>Oficina 3DS · Persona Q2 EUR</b><h1>Diagnóstico local</h1>
+<p>Confira os cabeçalhos do jogo sem enviar o arquivo ou alterar seu conteúdo.</p>
+<label>Escolher CIA ou 3DS<input type="file" accept=".cia,.3ds,.cci,.app,.cxi"></label>
+<output aria-live="polite">Aguardando o jogo…</output>
+<small>Para pedir ajuda, compartilhe apenas a mensagem acima. Esta verificação não testa a tradução nem a integridade de todo o jogo.</small>
+<script>
+/*CHECK*/
+const input=document.querySelector('input'),out=document.querySelector('output')
+input.onchange=async()=>{
+ const file=input.files[0]
+ if(!file)return
+ input.disabled=true
+ try{out.textContent=await inspectGame(file)}
+ catch(e){out.textContent=e.message}
+ finally{input.disabled=false}
+}
+</script></html>

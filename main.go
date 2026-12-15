@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/rand"
 	_ "embed"
 	"encoding/json"
@@ -16,7 +17,11 @@ import (
 )
 
 //go:embed index.html
-var page []byte
+var template []byte
+
+//go:embed check.js
+var script []byte
+var page = bytes.Replace(template, []byte("/*CHECK*/"), script, 1)
 
 func loadManifest(path string) {
 	raw, e := os.ReadFile(path)

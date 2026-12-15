@@ -6,32 +6,45 @@
 </style>
 <main><header>◩ &nbsp; Oficina 3DS <small>● &nbsp; Processamento local</small></header>
 <h1>Traduza Persona Q2</h1>
-<p>Europa · PT-BR 0.11 · Tradução parcial</p>
+<p>Europa · PT-BR 0.11 · Leitor 2 · Tradução parcial</p>
 <form method="post" enctype="multipart/form-data">
 <label id="drop"><input required type="file" name="game" accept=".cpk,.zip,.cia,.3ds,.cci,.app,.cxi"><strong>Arraste o jogo ou clique para escolher</strong><small>CPK · ZIP · CIA · 3DS · CCI · APP · CXI</small></label>
 <h3>Onde você vai jogar?</h3>
 <section><label><input type="radio" name="dest" value="zeta" checked> Zeta · iPad</label><label><input type="radio" name="dest" value="azahar"> Azahar · PC</label></section>
-<button>Gerar e salvar ZIP</button><output aria-live="polite"></output>
+<button disabled>Gerar e salvar ZIP</button><output aria-live="polite"></output>
 </form><footer>Use o arquivo original descriptografado de até 8 GiB. Reserve espaço para cópias temporárias e mantenha a janela do programa aberta. O jogo original fica intacto. Salve o ZIP com um nome novo.</footer></main>
 <script>
+/*CHECK*/
 const form=document.forms[0],file=form.elements.game,out=document.querySelector('output'),btn=document.querySelector('button')
-file.onchange=()=>{document.querySelector('strong').textContent=file.files[0]?.name||'Escolha o jogo';out.textContent=''}
+file.onchange=async()=>{
+ const selected=file.files[0]
+ btn.disabled=true
+ document.querySelector('strong').textContent=selected?.name||'Escolha o jogo'
+ out.textContent=selected?'Conferindo o arquivo…':''
+ if(!selected)return
+ try{
+  const result=await inspectGame(selected)
+  if(file.files[0]===selected){out.textContent=result;btn.disabled=false}
+ }catch(err){if(file.files[0]===selected)out.textContent=err.message}
+}
 form.onsubmit=async e=>{
  const dest=form.elements.dest.value
  form.action=location.pathname+'?dest='+dest
  if(!window.showSaveFilePicker){out.textContent='Aguarde o download pelo navegador.';return}
  e.preventDefault()
+ const input=new FormData(form)
+ file.disabled=true
  btn.disabled=true
  try{
  const handle=await showSaveFilePicker({suggestedName:'PQ2-011-'+dest+'.zip',types:[{description:'Patch ZIP',accept:{'application/zip':['.zip']}}]})
  if(handle.name.toLowerCase()===file.files[0].name.toLowerCase())throw Error('Escolha outro nome para proteger o original.')
  out.textContent='Conferindo e aplicando a tradução no PC…'
- const res=await fetch(form.action,{method:'POST',body:new FormData(form)})
+ const res=await fetch(form.action,{method:'POST',body:input})
  if(!res.ok)throw Error(await res.text())
  out.textContent='Salvando o ZIP…'
  await res.body.pipeTo(await handle.createWritable())
  out.textContent=dest==='zeta'?'Pronto! No Zeta, use Importar Patch do Jogo.':'Pronto! Extraia o ZIP na pasta de usuário do Azahar.'
  }catch(err){out.textContent=err.name==='AbortError'?'Operação cancelada.':err.message}
- finally{btn.disabled=false}
+ finally{btn.disabled=false;file.disabled=false}
 }
 </script></html>

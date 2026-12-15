@@ -31,3 +31,9 @@ O serviço usa 127.0.0.1, porta dinâmica e endereço aleatório. Não exponha e
 - Revisar trechos em inglês, imagens e limites de texto de PQ2.
 - Separar os perfis por jogo e versão, com extração de textos, glossário e revisão de traduções assistidas.
 - Avaliar processamento independente no navegador e reconstrução de imagens por formato.
+
+## Leitor 2
+
+O diagnóstico local lê até 1.032 bytes dos cabeçalhos em CIA e 3DS antes de pedir um destino. R01 indica RomFS ausente ou curto, R02 indica tamanho incompatível com o arquivo, R03 indica provável criptografia e R04 indica ausência de IVFC apesar do sinalizador de dados abertos. Um cabeçalho válido ainda depende da conferência do CPK. Para ZIP a análise interna ocorre após extrair. O leitor não descriptografa arquivos.
+
+Execute `node check.test.js` com Node 20+ para testar os diagnósticos. Para gerar a página independente, substitua o marcador /*CHECK*/ em diagnostico.html pelo conteúdo de check.js. O executável incorpora a mesma rotina ao compilar.

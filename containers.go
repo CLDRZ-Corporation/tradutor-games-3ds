@@ -61,11 +61,18 @@ func prepare(dir, path string, allowZip bool) string {
 	h = readAt(f, base, 512)
 	check(string(h[256:260]) == "NCCH", "Formato desconhecido ou conteúdo criptografado. Use data.cpk original.")
 	check(le.Uint64(h[0x118:]) == gameID, "Esta edição aceita apenas Persona Q2 EUR")
-	rom := base + int(le.Uint32(h[0x1b0:]))*512
-	size := int(le.Uint32(h[0x1b4:])) * 512
+	check(h[0x18e] <= 7, "H04 · Unidade NCCH inválida")
+	unit := 512 << h[0x18e]
+	rom := base + int(le.Uint32(h[0x1b0:]))*unit
+	size := int(le.Uint32(h[0x1b4:])) * unit
 	st, e := f.Stat()
 	must(e)
-	check(int64(rom+size) <= st.Size() && size >= 0x1028 && string(readAt(f, rom, 4)) == "IVFC", "RomFS ilegível. Use um arquivo descriptografado ou data.cpk.")
+	check(size >= 0x1028, "R01 · RomFS ausente ou pequeno demais. Selecione o jogo base.")
+	check(int64(rom+size) <= st.Size(), "R02 · O RomFS ultrapassa o fim do arquivo. Confira se a cópia está completa.")
+	if string(readAt(f, rom, 4)) != "IVFC" {
+		check(h[0x18f]&4 != 0, "R03 · O cabeçalho indica criptografia e falta a assinatura IVFC. Use data.cpk original ou uma cópia descriptografada.")
+		panic("R04 · Falta a assinatura IVFC apesar da indicação de dados abertos. Confira a extração ou use data.cpk original.")
+	}
 	// Standard 3DS IVFC with level 3 after the master hashes.
 	iv := readAt(f, rom, 0x60)
 	block := int(le.Uint32(iv[0x4c:]))
