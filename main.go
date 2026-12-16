@@ -34,7 +34,7 @@ var embedded []byte
 func parseManifest(raw []byte) {
 	patches = nil
 	must(json.Unmarshal(raw, &patches))
-	check(len(patches) == 1173, "Manifesto incompatível com PQ2 0.13")
+	check(len(patches) == 1209, "Manifesto incompatível com PQ2 0.14")
 }
 
 func site(host, route string) http.Handler {
@@ -80,7 +80,7 @@ func site(host, route string) http.Handler {
 			if target == "art" {
 				payload := collectArt(src)
 				w.Header().Set("Content-Type", "application/zip")
-				w.Header().Set("Content-Disposition", "attachment; filename=ColetaLoja13.zip")
+				w.Header().Set("Content-Disposition", "attachment; filename=ColetaGraficos14.zip")
 				started = true
 				_, e = w.Write(payload)
 				must(e)
@@ -88,7 +88,7 @@ func site(host, route string) http.Handler {
 			}
 			mod := generate(src, dir, false, func(s string) { fmt.Println(s) })
 			w.Header().Set("Content-Type", "application/zip")
-			w.Header().Set("Content-Disposition", "attachment; filename=PQ2-013-"+target+".zip")
+			w.Header().Set("Content-Disposition", "attachment; filename=PQ2-014-"+target+".zip")
 			started = true
 			exportZip(w, mod, target)
 		})

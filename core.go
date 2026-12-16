@@ -14,6 +14,7 @@ import (
 
 type Patch struct {
 	Before, After, Previous string
+	Length                  int
 	Edits, Upgrade          []struct {
 		At   int
 		Data []byte
@@ -150,9 +151,9 @@ func table(f *os.File, start int, sig string, use func(row)) {
 }
 
 type entry struct {
-	path         string
-	at, n, total int
-	offset, size field
+	path                  string
+	at, n, total          int
+	offset, size, extract field
 }
 type index struct {
 	files       map[string]entry
@@ -180,7 +181,7 @@ func scan(f *os.File) index {
 			_, dup := d.files[path]
 			check(!dup, "Entrada duplicada: "+path)
 		}
-		d.files[path] = entry{name, d.base + r["FileOffset"].n, n, t, r["FileOffset"], r["FileSize"]}
+		d.files[path] = entry{name, d.base + r["FileOffset"].n, n, t, r["FileOffset"], r["FileSize"], r["ExtractSize"]}
 	})
 	return d
 }
@@ -250,8 +251,14 @@ func verify(f *os.File, d index, translated bool) map[string][]byte {
 				x.Edits = x.Upgrade
 			}
 			changed = true
-			check(h == x.Before, "Use o original EUR ou o patch 0.12. Divergência em "+p)
+			check(h == x.Before, "Use o original EUR ou o patch 0.13. Divergência em "+p)
+			if x.Length != 0 {
+				check(x.Length > 0 && x.Length <= 22*mb, "Tamanho inválido")
+				b = append(make([]byte, 0, x.Length), b[:min(len(b), x.Length)]...)
+				b = b[:x.Length]
+			}
 			for _, e := range x.Edits {
+				check(e.At >= 0 && e.At <= len(b)-len(e.Data), "Edição inválida em "+p)
 				copy(b[e.At:e.At+len(e.Data)], e.Data)
 			}
 		}
@@ -277,6 +284,7 @@ func generate(src, dir string, only bool, log progress) string {
 	log("Conferindo os arquivos originais…")
 	d := scan(f)
 	ready := verify(f, d, false)
+	mirrorPacks(f, d, ready)
 	if only {
 		return ""
 	}
@@ -314,6 +322,9 @@ func generate(src, dir string, only bool, log progress) string {
 	for p, b := range ready {
 		v := d.files[p]
 		at := v.at
+		if len(b) != v.total {
+			v.extract.set(g, len(b))
+		}
 		if len(b) != v.n {
 			at = (int(n) + d.align - 1) / d.align * d.align
 			n = int64(at + len(b))
@@ -324,8 +335,73 @@ func generate(src, dir string, only bool, log progress) string {
 		must(e)
 	}
 	must(g.Sync())
-	verify(g, scan(g), true)
+	checked := scan(g)
+	verify(g, checked, true)
+	for name, b := range ready {
+		if _, ok := patches[name]; !ok {
+			check(bytes.Equal(checked.files[name].read(g), b), "Falha no pacote "+name)
+		}
+	}
 	must(g.Close())
 	done = true
 	return name
+}
+
+// Match nested assets by full digest. Leave different layouts and unknown files intact.
+func mirrorArc(b []byte, replacements map[string][]byte) []byte {
+	if len(b) < 40 {
+		return nil
+	}
+	count := int(le.Uint32(b))
+	if count < 1 || count > 2048 {
+		return nil
+	}
+	at := 4
+	var out bytes.Buffer
+	out.Write(b[:4])
+	changed := false
+	for i := 0; i < count; i++ {
+		if at > len(b)-36 {
+			return nil
+		}
+		out.Write(b[at : at+32])
+		size := int(le.Uint32(b[at+32:]))
+		at += 36
+		if size > len(b)-at {
+			return nil
+		}
+		data := b[at : at+size]
+		if repl, ok := replacements[hash(data)]; ok {
+			data = repl
+			changed = true
+		}
+		if out.Len()+4+len(data) > 22*mb {
+			return nil
+		}
+		must(binary.Write(&out, le, uint32(len(data))))
+		out.Write(data)
+		at += size
+	}
+	if at != len(b) || !changed {
+		return nil
+	}
+	return out.Bytes()
+}
+func mirrorPacks(f *os.File, d index, ready map[string][]byte) {
+	repl := map[string][]byte{}
+	for name, b := range ready {
+		x := patches[name]
+		repl[x.Before] = b
+		if x.Previous != "" {
+			repl[x.Previous] = b
+		}
+	}
+	for name, v := range d.files {
+		if _, ok := patches[name]; ok || !strings.HasSuffix(name, ".arc") || !strings.Contains(name, "/pack/") || v.n > 22*mb || v.total > 22*mb {
+			continue
+		}
+		if b := mirrorArc(v.read(f), repl); b != nil {
+			ready[name] = b
+		}
+	}
 }

@@ -124,3 +124,18 @@ func TestUpgrade(t *testing.T) {
 		f.Close()
 	}
 }
+
+func TestNested(t *testing.T) {
+	b := make([]byte, 40)
+	b[0] = 1
+	b[36] = 3
+	b = append(b, 1, 2, 3)
+	m := map[string][]byte{hash(b[40:]): []byte("longer")}
+	got := mirrorArc(b, m)
+	if len(got) != 46 || got[36] != 6 || string(got[40:]) != "longer" {
+		t.Fatal("falha ao atualizar cópia interna")
+	}
+	if mirrorArc(got, m) != nil || mirrorArc(b[:42], m) != nil || mirrorArc(append(b, 0), m) != nil {
+		t.Fatal("pacote inesperado")
+	}
+}
